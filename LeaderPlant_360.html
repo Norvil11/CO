@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeaderPlant 360 - InkaPack</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #004aad; /* Azul InkaPack */
+            --secondary: #00bcd4; /* Cyan */
+            --bg-body: #f4f7f6;
+            --text-dark: #333333;
+            --text-grey: #666666;
+            --success: #2ecc71; /* Verde */
+            --warning: #f1c40f; /* Amarillo */
+            --danger: #e74c3c; /* Rojo */
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+        body {
+            background-color: var(--bg-body);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+        }
+
+        /* --- MODALES (LOGIN Y RUTINA) --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #f4f7f6; z-index: 2000;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            transition: opacity 0.5s ease;
+        }
+
+        .login-card {
+            background: white; padding: 50px 40px; border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08); width: 420px; text-align: center;
+        }
+
+        .input-group {
+            text-align: left; margin-bottom: 20px;
+        }
+        .input-group label {
+            display: block; font-size: 0.9rem; font-weight: 600; color: #555; margin-bottom: 8px;
+        }
+        .input-field {
+            width: 100%; padding: 12px 15px; border: 1px solid #ddd; border-radius: 8px;
+            font-size: 1rem; color: #333; outline: none; transition: 0.3s;
+        }
+        .input-field:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0, 74, 173, 0.1); }
+        .input-readonly { background-color: #f8f9fa; color: #777; cursor: not-allowed; }
+        
+        .btn-primary {
+            background: var(--primary); color: white; border: none; padding: 15px 30px;
+            border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer;
+            width: 100%; margin-top: 10px; transition: 0.2s;
+        }
+        .btn-primary:hover { background: #003380; transform: translateY(-1px); }
+
+        /* Checklist Styles */
+        .checklist-container {
+            background: white; width: 600px; padding: 40px; border-radius: 15px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.1);
+        }
+        .check-row {
+            display: flex; align-items: center; gap: 15px; padding: 15px;
+            border-bottom: 1px solid #eee; cursor: pointer; transition: 0.2s;
+        }
+        .check-row:hover { background: #f9f9f9; }
+        .check-row input { transform: scale(1.5); cursor: pointer; }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 260px;
+            background: var(--primary);
+            color: white;
+            display: flex; flex-direction: column;
+            box-shadow: 4px 0 15px rgba(0,0,0,0.05);
+            z-index: 10;
+        }
+
+        .brand {
+            padding: 30px; font-size: 1.4rem; font-weight: 700;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex; align-items: center; gap: 10px;
+        }
+
+        .menu { list-style: none; padding: 20px 0; flex: 1; }
+        .menu li {
+            padding: 18px 30px; cursor: pointer; transition: 0.3s;
+            display: flex; align-items: center; gap: 15px; font-size: 1.05rem;
+            opacity: 0.8; border-left: 5px solid transparent;
+        }
+        .menu li:hover, .menu li.active {
+            background: rgba(255,255,255,0.1); opacity: 1; border-left-color: var(--secondary);
+        }
+
+        .user-panel {
+            padding: 25px; background: rgba(0,0,0,0.2);
+            display: flex; align-items: center; gap: 15px;
+        }
+        .avatar {
+            width: 45px; height: 45px; border-radius: 50%;
+            background: white; color: var(--primary);
+            display: flex; justify-content: center; align-items: center;
+            font-weight: bold; font-size: 1.1rem;
+        }
+
+        /* --- MAIN CONTENT --- */
+        .main {
+            flex: 1; padding: 40px; overflow-y: auto;
+        }
+
+        .header {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;
+        }
+        .header h1 { color: var(--primary); font-size: 2rem; font-weight: 700; }
+        .status-pill {
+            background: white; padding: 10px 25px; border-radius: 50px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05); font-weight: 600; color: var(--text-dark);
+        }
+
+        /* --- DASHBOARD CARDS --- */
+        .cards-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 25px; margin-bottom: 30px;
+        }
+        .card {
+            background: white; border-radius: 15px; padding: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.03); position: relative;
+        }
+        .card-title {
+            font-size: 1rem; color: #888; font-weight: 600; margin-bottom: 15px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .kpi-number { font-size: 3rem; font-weight: 800; color: var(--text-dark); line-height: 1; }
+        .trend { margin-top: 10px; font-size: 0.9rem; font-weight: 500; display: flex; align-items: center; gap: 5px; }
+        .trend.red { color: var(--danger); }
+        .trend.green { color: var(--success); }
+        
+        /* Bar Progress */
+        .bar-bg { width: 100%; height: 8px; background: #eee; border-radius: 4px; margin-top: 15px; }
+        .bar-fill { height: 100%; border-radius: 4px; }
+
+        /* --- GRAPH SECTION --- */
+        .graph-container {
+            height: 250px; display: flex; align-items: flex-end; justify-content: space-around;
+            padding-top: 40px; position: relative;
+        }
+        .graph-line {
+            position: absolute; width: 100%; border-top: 2px dashed #ccc; top: 80px; left: 0; z-index: 0;
+        }
+        .graph-label {
+            position: absolute; top: 60px; right: 0; font-size: 0.8rem; color: #999; background: white; padding: 2px 5px;
+        }
+        .bar-group {
+            display: flex; flex-direction: column; align-items: center; z-index: 1; width: 10%; height: 100%; justify-content: flex-end;
+        }
+        .bar {
+            width: 100%; border-radius: 8px 8px 0 0; transition: height 1s ease;
+            position: relative;
+        }
+        .bar:hover { opacity: 0.8; }
+        .bar-tooltip {
+            position: absolute; top: -30px; background: #333; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem;
+            opacity: 0; transition: 0.2s; pointer-events: none; white-space: nowrap;
+        }
+        .bar:hover .bar-tooltip { opacity: 1; top: -40px; }
+        .time-label { margin-top: 10px; font-size: 0.85rem; color: #888; font-weight: 600; }
+
+        /* --- FEEDBACK STYLES --- */
+        .feedback-grid { display: grid; grid-template-columns: 350px 1fr; gap: 30px; }
+        .person-item {
+            display: flex; align-items: center; gap: 15px; padding: 15px; border-radius: 12px;
+            cursor: pointer; transition: 0.2s; border: 1px solid transparent;
+        }
+        .person-item:hover, .person-item.active { background: #f0f4ff; border-color: var(--primary); }
+        .avatar-small { width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white; font-weight: bold; }
+
+        /* --- RANKING TABLE --- */
+        .ranking-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .ranking-table th { text-align: left; color: #888; font-weight: 600; padding: 15px; border-bottom: 2px solid #eee; }
+        .ranking-table td { padding: 20px 15px; border-bottom: 1px solid #f5f5f5; color: #444; font-weight: 500; }
+        .rank-pos { font-size: 1.2rem; font-weight: 800; color: var(--primary); }
+
+        /* Sections */
+        .section { display: none; animation: fadeUp 0.4s; }
+        .section.active { display: block; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    </style>
+</head>
+<body>
+
+    <!-- 1. LOGIN (ACTUALIZADO) -->
+    <div id="login-modal" class="modal-overlay">
+        <div class="login-card">
+            <i class="fa-solid fa-layer-group" style="font-size: 50px; color: var(--primary); margin-bottom: 20px;"></i>
+            <h2 style="color: var(--primary); margin-bottom: 5px;">LeaderPlant 360</h2>
+            <p style="color: #666; margin-bottom: 30px; font-size: 0.9rem;">Plataforma de Liderazgo Operativo</p>
+            
+            <div class="input-group">
+                <label>Correo Corporativo</label>
+                <input type="email" value="jhonny.quispe@inkapack.pe" readonly class="input-field input-readonly">
+            </div>
+
+            <div class="input-group">
+                <label>Contraseña</label>
+                <input type="password" placeholder="••••••••" class="input-field">
+            </div>
+            
+            <button class="btn-primary" onclick="goRoutine()">Iniciar Sesión</button>
+            <p style="margin-top: 20px; font-size: 0.8rem; color: #999;">InkaPack S.A.C. Internal Portal v2.0</p>
+        </div>
+    </div>
+
+    <!-- 2. RUTINA -->
+    <div id="routine-modal" class="modal-overlay" style="display: none; background: rgba(244, 247, 246, 0.98);">
+        <div class="checklist-container">
+            <h2 style="color: var(--primary); margin-bottom: 10px;"><i class="fa-solid fa-list-check"></i> Rutina de Inicio</h2>
+            <p style="color: #666; margin-bottom: 30px;">Completa los pasos obligatorios para activar el dashboard.</p>
+            
+            <div class="check-row" onclick="checkItem('c1')">
+                <input type="checkbox" id="c1">
+                <label>Reunión de alineación (Seguridad y Metas)</label>
+            </div>
+            <div class="check-row" onclick="checkItem('c2')">
+                <input type="checkbox" id="c2">
+                <label>Validar parámetros críticos con Calidad</label>
+            </div>
+            <div class="check-row" onclick="checkItem('c3')">
+                <input type="checkbox" id="c3">
+                <label>Revisar novedades de turno anterior</label>
+            </div>
+
+            <button class="btn-primary" style="margin-top: 30px; background: var(--success);" onclick="finishRoutine()">Confirmar Inicio</button>
+        </div>
+    </div>
+
+    <!-- 3. SIDEBAR -->
+    <div class="sidebar">
+        <div class="brand">
+            <i class="fa-solid fa-cube"></i> LeaderPlant
+        </div>
+        <ul class="menu">
+            <li class="active" onclick="nav('dashboard', this)"><i class="fa-solid fa-chart-line"></i> Dashboard</li>
+            <li onclick="nav('feedback', this)"><i class="fa-solid fa-comments"></i> Feedback Rápido</li>
+            <li onclick="nav('ranking', this)"><i class="fa-solid fa-trophy"></i> Ranking Líderes</li>
+            <li onclick="nav('rutina', this)"><i class="fa-solid fa-clipboard-check"></i> Rutina Turno</li>
+        </ul>
+        <div class="user-panel">
+            <div class="avatar">JQ</div>
+            <div>
+                <div style="font-weight: 700;">Jhonny Quispe</div>
+                <div style="font-size: 0.8rem; opacity: 0.8;">Supervisor Línea 1</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. MAIN CONTENT -->
+    <div class="main">
+        <div class="header">
+            <h1 id="page-title">Dashboard Operativo</h1>
+            <div class="status-pill">
+                <i class="fa-regular fa-clock"></i>&nbsp; Turno 2 - <span id="clock">15:45 PM</span>
+            </div>
+        </div>
+
+        <!-- SECCIÓN DASHBOARD -->
+        <div id="dashboard" class="section active">
+            <div class="cards-grid">
+                <!-- Card 1 -->
+                <div class="card">
+                    <div class="card-title">SCRAP Actual <i class="fa-solid fa-recycle"></i></div>
+                    <div class="kpi-number" style="color: var(--danger);">6.8%</div>
+                    <div class="bar-bg"><div class="bar-fill" style="width: 68%; background: var(--danger);"></div></div>
+                    <div class="trend red"><i class="fa-solid fa-arrow-up"></i> +0.2% vs Turno Anterior</div>
+                    <small style="color: #999; margin-top: 5px; display:block;">Meta: < 5.0%</small>
+                </div>
+                <!-- Card 2 -->
+                <div class="card">
+                    <div class="card-title">Eficiencia (OEE) <i class="fa-solid fa-bolt"></i></div>
+                    <div class="kpi-number" style="color: var(--success);">82%</div>
+                    <div class="bar-bg"><div class="bar-fill" style="width: 82%; background: var(--success);"></div></div>
+                    <div class="trend green"><i class="fa-solid fa-arrow-up"></i> +4% vs Promedio</div>
+                </div>
+                <!-- Card 3 -->
+                <div class="card">
+                    <div class="card-title">Clima Turno <i class="fa-regular fa-face-smile"></i></div>
+                    <div class="kpi-number" style="color: var(--warning);">3.8/5</div>
+                    <div style="margin-top: 15px; font-size: 0.95rem; color: #666; font-style: italic;">"Presión alta en sellado"</div>
+                    <div style="margin-top: 10px; display: flex; gap: 5px;">
+                        <span style="font-size: 1.5rem;">😐</span><span style="font-size: 1.5rem; opacity: 0.3;">🙂</span><span style="font-size: 1.5rem; opacity: 0.3;">😃</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gráfico Bonito -->
+            <div class="card">
+                <div class="card-title">Tendencia de Producción (Clamshells/Hora)</div>
+                <div class="graph-container">
+                    <div class="graph-line"></div>
+                    <div class="graph-label">Meta: 1200 un.</div>
+
+                    <!-- Barras -->
+                    <div class="bar-group">
+                        <div class="bar" style="height: 60%; background: #bdc3c7;">
+                            <div class="bar-tooltip">720 un.</div>
+                        </div>
+                        <div class="time-label">13:00</div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar" style="height: 85%; background: #bdc3c7;">
+                            <div class="bar-tooltip">1020 un.</div>
+                        </div>
+                        <div class="time-label">14:00</div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar" style="height: 40%; background: var(--danger);">
+                            <div class="bar-tooltip">Parada (40m)</div>
+                        </div>
+                        <div class="time-label">15:00</div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar" style="height: 90%; background: var(--primary);">
+                            <div class="bar-tooltip">1100 un.</div>
+                        </div>
+                        <div class="time-label">16:00</div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar" style="height: 95%; background: var(--primary);">
+                            <div class="bar-tooltip">1150 un.</div>
+                        </div>
+                        <div class="time-label">17:00</div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar" style="height: 92%; background: #eee;"></div> <!-- Futuro -->
+                        <div class="time-label">18:00</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN FEEDBACK -->
+        <div id="feedback" class="section">
+            <div class="feedback-grid">
+                <!-- Lista -->
+                <div class="card" style="padding: 15px;">
+                    <h3 style="margin-bottom: 20px; color: var(--text-dark);">Equipo - Línea 1</h3>
+                    
+                    <div class="person-item active" onclick="loadPerson(this, 'gianella')">
+                        <div class="avatar-small" style="background: #e17055;">GC</div>
+                        <div>
+                            <div style="font-weight: bold;">Gianella Arcela</div>
+                            <small style="color: #888;">Control de Calidad</small>
+                        </div>
+                    </div>
+                    <div class="person-item" onclick="loadPerson(this, 'donan')">
+                        <div class="avatar-small" style="background: #0984e3;">DC</div>
+                        <div>
+                            <div style="font-weight: bold;">Donan Chávez</div>
+                            <small style="color: #888;">Mantenimiento</small>
+                        </div>
+                    </div>
+                    <div class="person-item" onclick="loadPerson(this, 'sofia')">
+                        <div class="avatar-small" style="background: #00b894;">SR</div>
+                        <div>
+                            <div style="font-weight: bold;">Sofía Reyes</div>
+                            <small style="color: #888;">Empaque</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detalle -->
+                <div class="card" style="text-align: center; display: flex; flex-direction: column; justify-content: center; padding: 40px;">
+                    <div id="fb-avatar" class="avatar" style="width: 80px; height: 80px; margin: 0 auto 15px auto; font-size: 2rem; background: #e17055; color: white;">GC</div>
+                    <h2 id="fb-name">Gianella Arcela</h2>
+                    <p id="fb-role" style="color: #777; margin-bottom: 30px;">Control de Calidad</p>
+
+                    <div style="display: flex; gap: 15px; justify-content: center; margin-bottom: 30px;">
+                        <button style="padding: 12px 25px; border-radius: 8px; border: 1px solid #00b894; background: #eafff8; color: #00b894; font-weight: bold; cursor: pointer;">
+                            <i class="fa-solid fa-star"></i> Reconocer
+                        </button>
+                        <button style="padding: 12px 25px; border-radius: 8px; border: 1px solid #e74c3c; background: #fff5f5; color: #e74c3c; font-weight: bold; cursor: pointer;">
+                            <i class="fa-solid fa-comment-dots"></i> Corregir
+                        </button>
+                    </div>
+
+                    <div style="text-align: left; background: #f9f9f9; padding: 20px; border-radius: 10px;">
+                        <h4 style="margin-bottom: 10px; color: #555;">Historial Reciente</h4>
+                        <ul id="fb-history" style="padding-left: 20px; color: #666; line-height: 1.6;">
+                            <li>✅ Validación rápida de lote (Hoy)</li>
+                            <li>⚠️ Demora en liberación de etiqueta (Ayer)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN RANKING -->
+        <div id="ranking" class="section">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 20px; border-bottom: 1px solid #eee;">
+                    <h3>Ranking de Supervisores (Semana 8)</h3>
+                    <div style="background: var(--warning); padding: 5px 15px; border-radius: 20px; font-weight: bold; font-size: 0.9rem;">En curso</div>
+                </div>
+                
+                <table class="ranking-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 50px;">#</th>
+                            <th>Supervisor</th>
+                            <th>Línea / Área</th>
+                            <th style="text-align: right;">Puntos Acumulados</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="rank-pos" style="color: #f1c40f;">1</td>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <div class="avatar-small" style="width: 35px; height: 35px; background: #8e44ad; font-size: 0.8rem;">IS</div>
+                                    <span style="font-weight: bold;">Imanol Supo</span>
+                                </div>
+                            </td>
+                            <td>Línea 3</td>
+                            <td style="text-align: right; font-weight: 800; font-size: 1.1rem;">1,450 pts</td>
+                        </tr>
+                        <tr style="background: #eef6ff;">
+                            <td class="rank-pos" style="color: #95a5a6;">2</td>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <div class="avatar-small" style="width: 35px; height: 35px; background: var(--primary); font-size: 0.8rem;">JQ</div>
+                                    <span style="font-weight: bold; color: var(--primary);">Jhonny Quispe (Tú)</span>
+                                </div>
+                            </td>
+                            <td>Línea 1</td>
+                            <td style="text-align: right; font-weight: 800; font-size: 1.1rem; color: var(--primary);">1,380 pts</td>
+                        </tr>
+                        <tr>
+                            <td class="rank-pos" style="color: #cd7f32;">3</td>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <div class="avatar-small" style="width: 35px; height: 35px; background: #2c3e50; font-size: 0.8rem;">MV</div>
+                                    <span style="font-weight: bold;">María Vargas</span>
+                                </div>
+                            </td>
+                            <td>Línea 2</td>
+                            <td style="text-align: right; font-weight: 800; font-size: 1.1rem;">1,200 pts</td>
+                        </tr>
+                        <tr>
+                            <td class="rank-pos" style="color: #7f8c8d;">4</td>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <div class="avatar-small" style="width: 35px; height: 35px; background: #2c3e50; font-size: 0.8rem;">CR</div>
+                                    <span style="font-weight: bold;">Carlos Ruiz</span>
+                                </div>
+                            </td>
+                            <td>Línea 4</td>
+                            <td style="text-align: right; font-weight: 800; font-size: 1.1rem;">980 pts</td>
+                        </tr>
+                        <tr>
+                            <td class="rank-pos" style="color: #7f8c8d;">5</td>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <div class="avatar-small" style="width: 35px; height: 35px; background: #2c3e50; font-size: 0.8rem;">AT</div>
+                                    <span style="font-weight: bold;">Ana Torres</span>
+                                </div>
+                            </td>
+                            <td>Línea 5</td>
+                            <td style="text-align: right; font-weight: 800; font-size: 1.1rem;">850 pts</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SECCIÓN RUTINA (YA HECHA) -->
+        <div id="rutina" class="section">
+            <div style="text-align: center; margin-top: 80px;">
+                <i class="fa-solid fa-check-double" style="font-size: 80px; color: #ddd; margin-bottom: 20px;"></i>
+                <h2 style="color: #999;">Rutina completada</h2>
+                <p style="color: #aaa;">Iniciaste el turno correctamente. Visualización en modo lectura.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // DATOS DE FEEDBACK
+        const team = {
+            'gianella': { name: 'Gianella Arcela', role: 'Control de Calidad', color: '#e17055', history: ['✅ Validación rápida de lote (Hoy)', '⚠️ Demora en etiqueta (Ayer)'] },
+            'donan': { name: 'Donan Chávez', role: 'Técnico Mantenimiento', color: '#0984e3', history: ['✅ Atendió parada en 5 min', '✅ Mantenimiento preventivo OK'] },
+            'sofia': { name: 'Sofía Reyes', role: 'Jefa de Empaque', color: '#00b894', history: ['⚠️ Falta de personal reportada', '✅ Buena organización de cajas'] }
+        };
+
+        // NAVIGATION
+        function nav(sectionId, el) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            
+            document.querySelectorAll('.menu li').forEach(li => li.classList.remove('active'));
+            el.classList.add('active');
+
+            const titles = {
+                'dashboard': 'Dashboard Operativo',
+                'feedback': 'Gestión de Equipo',
+                'ranking': 'Tabla de Liderazgo',
+                'rutina': 'Estandarización'
+            };
+            document.getElementById('page-title').innerText = titles[sectionId];
+        }
+
+        // LOGIN & ROUTINE FLOW
+        function goRoutine() {
+            document.getElementById('login-modal').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('login-modal').style.display = 'none';
+                document.getElementById('routine-modal').style.display = 'flex';
+            }, 500);
+        }
+
+        function checkItem(id) {
+            let chk = document.getElementById(id);
+            chk.checked = !chk.checked;
+        }
+
+        function finishRoutine() {
+            // Check all visually
+            document.getElementById('c1').checked = true;
+            document.getElementById('c2').checked = true;
+            document.getElementById('c3').checked = true;
+
+            setTimeout(() => {
+                document.getElementById('routine-modal').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('routine-modal').style.display = 'none';
+                }, 500);
+            }, 400);
+        }
+
+        // FEEDBACK INTERACTION
+        function loadPerson(card, key) {
+            document.querySelectorAll('.person-item').forEach(p => p.classList.remove('active'));
+            card.classList.add('active');
+
+            const p = team[key];
+            const av = document.getElementById('fb-avatar');
+            
+            av.style.transform = "scale(0.8)";
+            setTimeout(() => av.style.transform = "scale(1)", 200);
+
+            av.style.backgroundColor = p.color;
+            av.innerText = p.name.split(" ").map(n=>n[0]).join("");
+            document.getElementById('fb-name').innerText = p.name;
+            document.getElementById('fb-role').innerText = p.role;
+            
+            let html = '';
+            p.history.forEach(h => html += `<li style="margin-bottom:8px;">${h}</li>`);
+            document.getElementById('fb-history').innerHTML = html;
+        }
+
+        // RELOJ
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        }, 1000);
+    </script>
+</body>
+</html>
